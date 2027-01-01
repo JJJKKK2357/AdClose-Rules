@@ -1,0 +1,27 @@
+name: Update AdClose
+on:
+  schedule:
+    - cron: '17 19 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [build.py, .github/workflows/update.yml]
+permissions:
+  contents: write
+concurrency: adclose-update
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          curl -fsSL --retry 3 --max-time 90 https://raw.githubusercontent.com/Cats-Team/AdRules/main/domain.txt -o "$RUNNER_TEMP/domain.txt"
+          python3 build.py "$RUNNER_TEMP/domain.txt"
+          git add block_list.rule domains-1.txt domains-2.txt
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m '同步 AdRules 域名规则'
+            git push
+          fi
